@@ -13,10 +13,10 @@ REQUEST_TIMEOUT = 15
 
 
 # gathering player_stats
-player_stats = nfl.load_player_stats([2025,2024,2023,2022,2021]).to_pandas()
+player_stats = nfl.load_player_stats([2026,2025,2024,2023,2022,2021]).to_pandas()
 
 final_cols = [
-    'player_id', 'player_name', 'position', 'season', 'week', 'team', 'opponent_team',
+    'player_id', 'player_name', 'position', 'season', 'week', 'team', 'opponent_team', "carries",
     'passing_yards', 'passing_tds', 'passing_interceptions', 'sack_fumbles_lost',
     'rushing_yards', 'rushing_tds', 'rushing_fumbles_lost', 'rushing_first_downs',
     'receptions', 'targets', 'receiving_yards', 'receiving_tds', 'receiving_fumbles_lost', 'receiving_first_downs',
@@ -25,10 +25,10 @@ final_cols = [
 
 player_stats = player_stats[final_cols]
 
-# filter data table only to regular season weeks
+# filter only to weeks in the regular season
 player_stats = player_stats[player_stats['week'] <= 18]
 
-# creating offset fields
+# creating offset fields for player stats
 week_lookup = (
     player_stats[['season', 'week']]
     .drop_duplicates()
@@ -36,19 +36,21 @@ week_lookup = (
     .reset_index(drop=True)
 )
 
+week_lookup['week_offset'] = week_lookup.index
+
 season_lookup = (
     player_stats[['season']]
     .drop_duplicates()
-    .sort_values(['season'], ascending=[False])
+    .sort_values(['season'], ascending=[ False])
     .reset_index(drop=True)
 )
 
-
-week_lookup['week_offset'] = week_lookup.index
 season_lookup['season_offset'] = season_lookup.index
-# Merge the offset back onto the main table
+
+# Merge the offset back onto the main dataframe
 player_stats = player_stats.merge(week_lookup, on=['season', 'week'], how='left')
 player_stats = player_stats.merge(season_lookup, on=['season'], how='left')
+
 
 
 # gathering injuries, schedules, depth chart filtered to latest date for each player
